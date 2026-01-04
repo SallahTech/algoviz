@@ -1,0 +1,22 @@
+{
+  "name": "AlgoViz - Algorithm Visualizer",
+  "short_name": "AlgoViz",
+  "description": "Professional algorithm visualization web application",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#8B5CF6",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "/logo-icon.svg",
+      "sizes": "40x40",
+      "type": "image/svg+xml"
+    }
+  ]
+}
+
