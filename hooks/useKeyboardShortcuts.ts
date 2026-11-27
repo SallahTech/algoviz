@@ -1,63 +1,47 @@
-import { useEffect } from "react";
-import { useGridStore } from "@/lib/store/gridStore";
+import { useEffect, useRef } from "react";
 
 interface UseKeyboardShortcutsProps {
   onRun?: () => void;
   onReset?: () => void;
   onClear?: () => void;
   onRandomMaze?: () => void;
+  onStepBackward?: () => void;
+  onStepForward?: () => void;
   disabled?: boolean;
 }
 
-export function useKeyboardShortcuts({
-  onRun,
-  onReset,
-  onClear,
-  onRandomMaze,
-  disabled = false,
-}: UseKeyboardShortcutsProps) {
+// Let focused controls keep their own keys: Space on a button, arrows on a slider, etc.
+const INTERACTIVE =
+  'input, textarea, select, button, a[href], [contenteditable="true"], [role="slider"], [role="combobox"], [role="option"], [role="tab"], [role="menuitem"]';
+
+export function useKeyboardShortcuts(props: UseKeyboardShortcutsProps) {
+  // Handlers change every render; keep the latest in a ref so the listener
+  // is registered once instead of being torn down and re-added each render.
+  const ref = useRef(props);
+  ref.current = props;
+
   useEffect(() => {
-    if (disabled) return;
-
     const handleKeyPress = (e: KeyboardEvent) => {
-      // Ignore if typing in input/textarea
-      if (
-        e.target instanceof HTMLInputElement ||
-        e.target instanceof HTMLTextAreaElement ||
-        (e.target instanceof HTMLElement && e.target.isContentEditable)
-      ) {
-        return;
-      }
+      const p = ref.current;
+      if (p.disabled || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.target instanceof Element && e.target.closest(INTERACTIVE)) return;
+      if (document.querySelector('[role="dialog"]')) return;
 
-      // Prevent default for our shortcuts
-      switch (e.key.toLowerCase()) {
-        case " ": // Space to run
-          e.preventDefault();
-          onRun?.();
-          break;
-        case "r": // R to reset
-          if (!e.ctrlKey && !e.metaKey) {
-            e.preventDefault();
-            onReset?.();
-          }
-          break;
-        case "c": // C to clear walls
-          if (!e.ctrlKey && !e.metaKey) {
-            e.preventDefault();
-            onClear?.();
-          }
-          break;
-        case "m": // M for random maze
-          if (!e.ctrlKey && !e.metaKey) {
-            e.preventDefault();
-            onRandomMaze?.();
-          }
-          break;
-      }
+      const actions: Record<string, (() => void) | undefined> = {
+        " ": p.onRun,
+        r: p.onReset,
+        c: p.onClear,
+        m: p.onRandomMaze,
+        arrowleft: p.onStepBackward,
+        arrowright: p.onStepForward,
+      };
+      const action = actions[e.key.toLowerCase()];
+      if (!action) return;
+      e.preventDefault();
+      action();
     };
 
     window.addEventListener("keydown", handleKeyPress);
     return () => window.removeEventListener("keydown", handleKeyPress);
-  }, [onRun, onReset, onClear, onRandomMaze, disabled]);
+  }, []);
 }
-

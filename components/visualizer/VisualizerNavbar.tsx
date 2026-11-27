@@ -3,7 +3,7 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { AlgorithmType } from "@/lib/types";
-import { Play, Download, Settings } from "lucide-react";
+import { Play, Settings } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 
@@ -46,18 +46,18 @@ export function VisualizerNavbar({
         <Button
           onClick={onRun}
           disabled={isRunning}
+          aria-label="Run algorithm"
           className="bg-gradient-to-r from-violet-500 to-purple-600 hover:from-violet-600 hover:to-purple-700 text-white"
         >
           <Play className="w-4 h-4 mr-2" />
-          Run Algorithm
-        </Button>
-        <Button variant="ghost" size="icon">
-          <Download className="w-4 h-4" />
+          <span className="hidden sm:inline">Run Algorithm</span>
+          <span className="sm:hidden">Run</span>
         </Button>
         <Button 
           variant="ghost" 
           size="icon"
           onClick={onSettingsClick}
+          aria-label="Settings"
           className="text-foreground hover:bg-accent"
         >
           <Settings className="w-4 h-4" />

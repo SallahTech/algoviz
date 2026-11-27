@@ -33,7 +33,7 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto backdrop-blur-xl bg-card/50 dark:bg-white/5 border-border">
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto bg-slate-50 dark:bg-slate-900 border-border">
         <DialogHeader>
           <DialogTitle className="text-foreground">Settings</DialogTitle>
           <DialogDescription className="text-muted-foreground">
@@ -43,7 +43,7 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
 
         <div className="space-y-6 mt-4">
           {/* Theme Settings */}
-          <Card className="backdrop-blur-xl bg-card/50 dark:bg-white/5 border-border">
+          <Card className="bg-card dark:bg-white/5 border-border shadow-sm">
             <CardHeader>
               <CardTitle className="text-foreground">Appearance</CardTitle>
               <CardDescription className="text-muted-foreground">Choose your preferred theme</CardDescription>
@@ -91,7 +91,7 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
           </Card>
 
           {/* Grid Settings */}
-          <Card className="backdrop-blur-xl bg-card/50 dark:bg-white/5 border-border">
+          <Card className="bg-card dark:bg-white/5 border-border shadow-sm">
             <CardHeader>
               <CardTitle className="text-foreground">Grid Settings</CardTitle>
               <CardDescription className="text-muted-foreground">Default grid dimensions</CardDescription>
@@ -121,7 +121,7 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
           </Card>
 
           {/* Animation Settings */}
-          <Card className="backdrop-blur-xl bg-card/50 dark:bg-white/5 border-border">
+          <Card className="bg-card dark:bg-white/5 border-border shadow-sm">
             <CardHeader>
               <CardTitle className="text-foreground">Animation Settings</CardTitle>
               <CardDescription className="text-muted-foreground">Default animation speed</CardDescription>
@@ -143,7 +143,7 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
                     key={preset.value}
                     variant="outline"
                     size="sm"
-                    onClick={() => setSpeed(preset.value * 50)}
+                    onClick={() => setSpeed(Math.round(50 / preset.value))}
                     className="flex-1 text-foreground border-border hover:bg-accent"
                   >
                     {preset.label}
@@ -156,7 +156,7 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
           <Separator className="bg-border" />
 
           {/* Premium Toggle (for testing) */}
-          <Card className="backdrop-blur-xl bg-card/50 dark:bg-white/5 border-border">
+          <Card className="bg-card dark:bg-white/5 border-border shadow-sm">
             <CardHeader>
               <CardTitle className="text-foreground flex items-center gap-2">
                 <Crown className="w-5 h-5 text-yellow-500" />
@@ -186,7 +186,7 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
           <Separator className="bg-border" />
 
           {/* About Section */}
-          <Card className="backdrop-blur-xl bg-card/50 dark:bg-white/5 border-border">
+          <Card className="bg-card dark:bg-white/5 border-border shadow-sm">
             <CardHeader>
               <CardTitle className="text-foreground">About</CardTitle>
             </CardHeader>

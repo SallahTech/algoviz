@@ -36,9 +36,9 @@ export function AlgorithmInsights({
   const explainCurrentStep = (): string => {
     if (currentStep.isComplete) {
       if (currentStep.foundPath) {
-        return `✅ Path found! The algorithm successfully discovered a route from start to end with ${currentStep.path.length} cells.`;
+        return `Path found! The algorithm successfully discovered a route from start to end with ${currentStep.path.length} cells.`;
       } else {
-        return `❌ No path found. The algorithm explored all reachable nodes but couldn't find a route to the destination.`;
+        return `No path found. The algorithm explored all reachable nodes but couldn't find a route to the destination.`;
       }
     }
 

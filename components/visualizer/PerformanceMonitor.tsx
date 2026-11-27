@@ -1,4 +1,5 @@
 "use client";
+import { Film, HardDrive, Cpu } from "lucide-react";
 
 import { useEffect, useState, useRef } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -166,7 +167,7 @@ export function PerformanceMonitor({ isRunning = false }: PerformanceMonitorProp
           label="FPS"
           value={fps}
           unit=""
-          icon="🎬"
+          icon={Film}
           description={`Average: ${avgFps} FPS`}
           format="integer"
         />
@@ -174,7 +175,7 @@ export function PerformanceMonitor({ isRunning = false }: PerformanceMonitorProp
           label="Memory Usage"
           value={memory}
           unit=" MB"
-          icon="💾"
+          icon={HardDrive}
           description={`Average: ${avgMemory} MB`}
           format="decimal"
         />
@@ -182,7 +183,7 @@ export function PerformanceMonitor({ isRunning = false }: PerformanceMonitorProp
           label="CPU Usage"
           value={cpu}
           unit="%"
-          icon="⚡"
+          icon={Cpu}
           description={`Average: ${avgCpu}%`}
           format="decimal"
         />

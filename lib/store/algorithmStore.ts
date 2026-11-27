@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { AlgorithmType, GridNode, NodeType } from "@/lib/types";
+import { AlgorithmType, GridNode, HeuristicType, NodeType } from "@/lib/types";
 
 interface AlgorithmState {
   selectedAlgorithm: AlgorithmType;
@@ -9,6 +9,8 @@ interface AlgorithmState {
   isRunning: boolean;
   isPaused: boolean;
   speed: number;
+  heuristic: HeuristicType;
+  setHeuristic: (heuristic: HeuristicType) => void;
   setSelectedAlgorithm: (algorithm: AlgorithmType) => void;
   setGrid: (grid: GridNode[][]) => void;
   setStartNode: (node: GridNode | null) => void;
@@ -64,7 +66,9 @@ export const useAlgorithmStore = create<AlgorithmState>((set) => ({
   endNode: initialGrid.end,
   isRunning: false,
   isPaused: false,
-  speed: 50,
+  speed: 20,
+  heuristic: "manhattan",
+  setHeuristic: (heuristic) => set({ heuristic }),
   setSelectedAlgorithm: (algorithm) => set({ selectedAlgorithm: algorithm }),
   setGrid: (grid) => set({ grid }),
   setStartNode: (node) => set({ startNode: node }),

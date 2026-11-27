@@ -1,4 +1,5 @@
 "use client";
+import type { LucideIcon } from "lucide-react";
 
 import { useEffect, useState } from "react";
 import { motion, useSpring, useTransform } from "framer-motion";
@@ -14,7 +15,7 @@ interface AnimatedMetricProps {
   label: string;
   value: number;
   unit?: string;
-  icon?: string;
+  icon?: LucideIcon;
   description?: string;
   format?: "integer" | "decimal";
 }
@@ -31,7 +32,7 @@ export function AnimatedMetric({
   label,
   value,
   unit = "",
-  icon,
+  icon: Icon,
   description,
   format = "integer",
 }: AnimatedMetricProps) {
@@ -84,9 +85,9 @@ export function AnimatedMetric({
           <Card className={`h-full shadow-sm hover:shadow-md transition-shadow flex flex-col ${showTooltip ? 'cursor-help' : ''}`}>
             <CardContent className="p-4 flex flex-col flex-1 min-h-0">
               <div className="flex flex-col flex-1 min-h-0 items-center text-center">
-                {icon && (
-                  <div className="mb-2 flex-shrink-0">
-                    <span className="text-3xl">{icon}</span>
+                {Icon && (
+                  <div className="mb-2 flex-shrink-0 flex h-9 w-9 items-center justify-center rounded-lg bg-violet-500/10 text-violet-600 dark:text-violet-300">
+                    <Icon className="h-5 w-5" aria-hidden="true" />
                   </div>
                 )}
                 <p className="text-sm font-medium text-muted-foreground dark:text-white break-words line-clamp-2 mb-3 flex-shrink-0">

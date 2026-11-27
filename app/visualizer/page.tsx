@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { AnimatedGrid } from "@/components/visualizer/AnimatedGrid";
 import { MetricsDashboard } from "@/components/visualizer/MetricsDashboard";
@@ -14,6 +14,7 @@ import { useAlgorithmStore } from "@/lib/store/algorithmStore";
 import { useAnimationController, useAlgorithmAnimation } from "@/hooks/useAnimationController";
 import { aStar, bfs, dfs, dijkstra, bidirectional } from "@/lib/algorithms";
 import { GridNode, AlgorithmType, AlgorithmStep } from "@/lib/types";
+import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { toast } from "sonner";
 import { 
   ChevronLeft, 
@@ -34,13 +35,49 @@ export default function VisualizerPage() {
   const [currentStep, setCurrentStep] = useState<AlgorithmStep | null>(null);
   const [stepHistory, setStepHistory] = useState<AlgorithmStep[]>([]);
 
-  const { grid, startPos, endPos, clearPath, resetGrid } = useGridStore();
-  const { selectedAlgorithm, setSelectedAlgorithm } = useAlgorithmStore();
+  const { grid, startPos, endPos, clearPath, resetGrid, clearWalls, generateRandomMaze, setIsRunning: setGridRunning } = useGridStore();
+  const { selectedAlgorithm, setSelectedAlgorithm, speed, heuristic } = useAlgorithmStore();
   const { controller, isReady } = useAnimationController();
-  const { currentStep: animStep, runAlgorithm, isRunning } = useAlgorithmAnimation(
-    controller,
-    (step) => setCurrentStep(step)
-  );
+  const {
+    currentStep: animStep,
+    runAlgorithm,
+    isRunning,
+    hasSteps,
+    stop,
+    clearSteps,
+    pause,
+    resume,
+    stepForward,
+    stepBackward,
+  } = useAlgorithmAnimation(controller, setCurrentStep);
+
+  // Apply the speed setting (delay in ms between steps) to playback, live
+  useEffect(() => {
+    controller?.setBaseDelay(speed);
+  }, [controller, speed]);
+
+  // When the grid changes (walls drawn, maze generated, cleared, resized),
+  // the previous result no longer applies, so clear it.
+  const isRunningRef = useRef(isRunning);
+  isRunningRef.current = isRunning;
+  useEffect(() => {
+    if (isRunningRef.current) return;
+    clearSteps();
+    setCurrentStep(null);
+    setStepHistory([]);
+  }, [grid, clearSteps]);
+
+  // Lock grid editing while an animation is playing
+  useEffect(() => {
+    setGridRunning(isRunning);
+  }, [isRunning, setGridRunning]);
+
+  // Start with side panels collapsed on smaller screens so the grid has room
+  useEffect(() => {
+    const w = window.innerWidth;
+    if (w < 1280) setRightPanelOpen(false);
+    if (w < 1024) setLeftPanelOpen(false);
+  }, []);
 
   // Check if first visit
   useEffect(() => {
@@ -102,15 +139,12 @@ export default function VisualizerPage() {
     }
 
     try {
-      // Clear previous path and reset
       clearPath();
       setStepHistory([]);
       setCurrentStep(null);
-      controller.stop();
-      
+
       const { grid: nodeGrid, start, end } = convertGridToNodes();
 
-      // Validate start and end are not walls
       if (start.type === "wall" || end.type === "wall") {
         toast.error("Start and end points cannot be walls");
         return;
@@ -119,7 +153,7 @@ export default function VisualizerPage() {
       let generator;
       switch (selectedAlgorithm) {
         case "astar":
-          generator = aStar(nodeGrid, start, end, "manhattan", false);
+          generator = aStar(nodeGrid, start, end, heuristic, false);
           break;
         case "bfs":
           generator = bfs(nodeGrid, start, end, false);
@@ -138,36 +172,52 @@ export default function VisualizerPage() {
           return;
       }
 
-      console.log("Generating algorithm steps...");
       const steps = await runAlgorithm(generator);
-      console.log("Steps generated:", steps.length);
-      
       if (steps.length === 0) {
         toast.error("No steps generated. Check your grid configuration.");
         return;
       }
-
       setStepHistory(steps);
-      
-      // Show first step immediately
-      if (steps.length > 0 && controller) {
-        controller.jumpToStep(0);
-        // Also trigger the step callback manually to update UI
-        const firstStep = steps[0];
-        if (firstStep) {
-          setCurrentStep(firstStep);
-        }
+
+      const last = steps[steps.length - 1];
+      if (last && last.path.length === 0) {
+        toast.warning("No path exists between start and end. Try removing some walls.");
       }
-      
-      toast.success(`${selectedAlgorithm.toUpperCase()} algorithm loaded with ${steps.length} steps! Click Play to start.`);
     } catch (error) {
       toast.error("Failed to run algorithm");
       console.error("Algorithm error:", error);
     }
   };
 
+  const handleReset = () => {
+    stop();
+    setCurrentStep(null);
+    clearPath();
+  };
+
+  useKeyboardShortcuts({
+    onRun: () => (isRunning ? pause() : handleRunAlgorithm()),
+    onReset: () => {
+      if (isRunning) return;
+      resetGrid();
+      toast.success("Grid reset");
+    },
+    onClear: () => {
+      if (isRunning) return;
+      clearWalls();
+      toast.success("Walls cleared");
+    },
+    onRandomMaze: () => {
+      if (isRunning) return;
+      generateRandomMaze(0.3);
+      toast.success("Random maze generated");
+    },
+    onStepBackward: () => hasSteps && stepBackward(),
+    onStepForward: () => hasSteps && stepForward(),
+  });
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 from-slate-50 via-slate-100 to-slate-50 text-foreground" id="main-content">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-slate-100 to-slate-50 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 text-foreground" id="main-content">
       {/* Navbar */}
       <VisualizerNavbar
         selectedAlgorithm={selectedAlgorithm}
@@ -177,7 +227,7 @@ export default function VisualizerPage() {
         onSettingsClick={() => setShowSettings(true)}
       />
 
-      <div className="flex h-[calc(100vh-4rem)]">
+      <div className="relative flex h-[calc(100vh-4rem)]">
         {/* Left Panel - Controls */}
         <AnimatePresence>
           {leftPanelOpen && (
@@ -186,7 +236,7 @@ export default function VisualizerPage() {
               animate={{ x: 0, opacity: 1 }}
               exit={{ x: -300, opacity: 0 }}
               transition={{ type: "spring", damping: 25, stiffness: 200 }}
-              className="w-80 border-r border-border backdrop-blur-xl bg-card/50 dark:bg-white/5 overflow-y-auto"
+              className="w-72 xl:w-80 shrink-0 border-r border-border backdrop-blur-xl bg-card/50 dark:bg-white/5 overflow-y-auto"
             >
               <ControlPanel
                 onRun={handleRunAlgorithm}
@@ -202,15 +252,16 @@ export default function VisualizerPage() {
           size="icon"
           className="absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-card/50 dark:bg-white/10 hover:bg-accent border border-border"
           onClick={() => setLeftPanelOpen(!leftPanelOpen)}
+          aria-label={leftPanelOpen ? "Hide controls panel" : "Show controls panel"}
         >
           {leftPanelOpen ? <ChevronLeft className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
         </Button>
 
         {/* Main Content */}
-        <div className="flex-1 flex flex-col overflow-hidden">
+        <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
           {/* Grid Visualization */}
-          <div className="flex-1 flex items-center justify-center p-4 overflow-auto">
-            <Card className="backdrop-blur-xl bg-card/50 dark:bg-white/5 border-border p-4">
+          <div className="flex-1 flex min-h-0 items-stretch justify-center p-3 sm:p-4">
+            <Card className="flex-1 min-w-0 min-h-0 backdrop-blur-xl bg-card/50 dark:bg-white/5 border-border p-2 sm:p-3">
               <AnimatedGrid 
                 controller={controller}
                 currentStep={currentStep || animStep}
@@ -224,53 +275,45 @@ export default function VisualizerPage() {
             animate={{ y: 0 }}
             className="border-t border-border backdrop-blur-xl bg-card/50 dark:bg-white/5 p-4"
           >
-            <div className="max-w-4xl mx-auto flex items-center justify-center gap-4">
+            <div className="max-w-4xl mx-auto flex flex-wrap items-center justify-center gap-2 sm:gap-3">
               <Button
-                onClick={() => {
-                  console.log("Play button clicked");
-                  console.log("Controller:", controller);
-                  console.log("Steps:", controller?.getSteps().length);
-                  controller?.play();
-                }}
-                disabled={!isReady || !controller || controller.getSteps().length === 0}
+                onClick={resume}
+                disabled={!isReady || !hasSteps || isRunning}
                 variant="default"
-                size="lg"
                 className="bg-gradient-to-r from-violet-500 to-purple-600 hover:from-violet-600 hover:to-purple-700 text-white"
               >
-                Play
+                {controller?.isAtEnd() && hasSteps ? "Replay" : "Play"}
               </Button>
               <Button
-                onClick={() => controller?.pause()}
-                disabled={!isReady || !isRunning}
+                onClick={pause}
+                disabled={!isRunning}
                 variant="outline"
-                size="lg"
                 className="border-border bg-card/50 dark:bg-white/5 text-foreground hover:bg-accent"
               >
                 Pause
               </Button>
               <Button
-                onClick={() => controller?.stepForward()}
-                disabled={!isReady}
+                onClick={stepBackward}
+                disabled={!hasSteps}
                 variant="outline"
-                size="lg"
-                className="border-border bg-card/50 dark:bg-white/5 text-foreground hover:bg-accent"
-              >
-                Step →
-              </Button>
-              <Button
-                onClick={() => controller?.stepBackward()}
-                disabled={!isReady}
-                variant="outline"
-                size="lg"
+                aria-label="Step backward"
                 className="border-border bg-card/50 dark:bg-white/5 text-foreground hover:bg-accent"
               >
                 ← Step
               </Button>
               <Button
-                onClick={() => controller?.stop()}
-                disabled={!isReady}
+                onClick={stepForward}
+                disabled={!hasSteps}
                 variant="outline"
-                size="lg"
+                aria-label="Step forward"
+                className="border-border bg-card/50 dark:bg-white/5 text-foreground hover:bg-accent"
+              >
+                Step →
+              </Button>
+              <Button
+                onClick={handleReset}
+                disabled={!hasSteps}
+                variant="outline"
                 className="border-border bg-card/50 dark:bg-white/5 text-foreground hover:bg-accent"
               >
                 Reset
@@ -287,7 +330,7 @@ export default function VisualizerPage() {
               animate={{ x: 0, opacity: 1 }}
               exit={{ x: 300, opacity: 0 }}
               transition={{ type: "spring", damping: 25, stiffness: 200 }}
-              className="w-96 border-l border-border backdrop-blur-xl bg-card/50 dark:bg-white/5 overflow-y-auto"
+              className="w-80 xl:w-96 shrink-0 border-l border-border backdrop-blur-xl bg-card/50 dark:bg-white/5 overflow-y-auto"
             >
               <MetricsDashboard
                 currentStep={currentStep || animStep}
@@ -305,6 +348,7 @@ export default function VisualizerPage() {
           size="icon"
           className="absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-card/50 dark:bg-white/10 hover:bg-accent border border-border"
           onClick={() => setRightPanelOpen(!rightPanelOpen)}
+          aria-label={rightPanelOpen ? "Hide metrics panel" : "Show metrics panel"}
         >
           {rightPanelOpen ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
         </Button>
@@ -316,6 +360,7 @@ export default function VisualizerPage() {
         size="icon"
         className="fixed bottom-4 right-4 bg-card/50 dark:bg-white/10 hover:bg-accent border border-border rounded-full"
         onClick={() => setShowShortcuts(true)}
+        aria-label="Keyboard shortcuts"
       >
         <HelpCircle className="w-5 h-5" />
       </Button>

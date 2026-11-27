@@ -21,19 +21,19 @@ export function KeyboardShortcuts({ onClose }: KeyboardShortcutsProps) {
 
   return (
     <Dialog open onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl backdrop-blur-xl bg-white/5 border-white/10">
+      <DialogContent className="max-w-2xl bg-slate-50 dark:bg-slate-900 border-border">
         <DialogHeader>
-          <DialogTitle className="text-white">Keyboard Shortcuts</DialogTitle>
-          <DialogDescription className="text-slate-300">
+          <DialogTitle className="text-foreground">Keyboard Shortcuts</DialogTitle>
+          <DialogDescription className="text-muted-foreground">
             Speed up your workflow with these keyboard shortcuts
           </DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
           {shortcuts.map((shortcut) => (
-            <Card key={shortcut.key} className="backdrop-blur-xl bg-white/5 border-white/10">
+            <Card key={shortcut.key} className="bg-card dark:bg-white/5 border-border shadow-sm">
               <CardContent className="p-4 flex items-center justify-between">
-                <span className="text-sm text-slate-300">{shortcut.description}</span>
-                <kbd className="px-2 py-1 bg-white/10 border border-white/20 rounded text-sm font-mono">
+                <span className="text-sm text-foreground">{shortcut.description}</span>
+                <kbd className="min-w-[2rem] text-center px-2 py-1 bg-muted text-foreground border border-border border-b-2 rounded text-sm font-mono">
                   {shortcut.key}
                 </kbd>
               </CardContent>

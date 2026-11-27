@@ -47,6 +47,7 @@ export class AnimationController {
   private animationFrameId: number | null = null;
   private timeoutId: NodeJS.Timeout | null = null;
   private lastStepTime: number = 0;
+  private lastTickTime: number = 0;
 
   private stepCallbacks: StepCallback[] = [];
   private completeCallbacks: CompleteCallback[] = [];
@@ -135,6 +136,7 @@ export class AnimationController {
 
     this.playbackState = "playing";
     this.direction = "forward";
+    this.lastTickTime = 0;
     
     // If at the start, show first step immediately
     if (this.currentStepIndex === -1) {
@@ -222,6 +224,17 @@ export class AnimationController {
   }
 
   /**
+   * Delay between steps. Long explorations (Dijkstra/BFS/DFS on a big grid can
+   * be 1000+ steps) are capped so a full run takes at most MAX_RUN_MS at 1x;
+   * short runs keep the user's chosen delay.
+   */
+  private static readonly MAX_RUN_MS = 8000;
+  private getStepDelay(): number {
+    const cap = AnimationController.MAX_RUN_MS / Math.max(1, this.steps.length);
+    return Math.max(1, Math.min(this.config.baseDelay, cap)) / this.config.speedMultiplier;
+  }
+
+  /**
    * Check if at the end
    */
   isAtEnd(): boolean {
@@ -235,7 +248,7 @@ export class AnimationController {
     if (this.playbackState !== "playing") return;
 
     const now = performance.now();
-    const delay = this.config.baseDelay / this.config.speedMultiplier;
+    const delay = this.getStepDelay();
 
     // Use requestAnimationFrame for smooth timing
     this.animationFrameId = requestAnimationFrame(() => {
@@ -262,7 +275,21 @@ export class AnimationController {
   private executeNextStep(): void {
     if (this.direction === "forward") {
       if (this.currentStepIndex < this.steps.length - 1) {
-        this.currentStepIndex++;
+        // Rendering a step can take longer than the chosen delay. Catch up by
+        // advancing as many steps as the elapsed time covers, so playback keeps
+        // the speed the user picked. Each step holds the full visited set, so
+        // skipping intermediate frames loses nothing visually.
+        const delay = this.getStepDelay();
+        const nowTs = performance.now();
+        const elapsed = this.lastTickTime ? nowTs - this.lastTickTime : delay;
+        this.lastTickTime = nowTs;
+        const stepsPerTick = Math.min(100, Math.max(1, Math.floor(elapsed / delay)));
+        let next = this.currentStepIndex;
+        for (let i = 0; i < stepsPerTick && next < this.steps.length - 1; i++) {
+          next++;
+          if (this.steps[next]?.isComplete) break;
+        }
+        this.currentStepIndex = next;
         this.notifyStep();
 
         const currentStep = this.steps[this.currentStepIndex];
@@ -293,7 +320,7 @@ export class AnimationController {
   private notifyStep(): void {
     const step = this.getCurrentStep();
     if (step) {
-      console.log(`Notifying step ${this.currentStepIndex + 1}/${this.steps.length}`);
+
       this.stepCallbacks.forEach((callback) =>
         callback(step, this.currentStepIndex)
       );

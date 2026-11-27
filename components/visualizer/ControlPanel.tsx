@@ -1,4 +1,5 @@
 "use client";
+import type { HeuristicType } from "@/lib/types";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -20,7 +21,7 @@ interface ControlPanelProps {
 
 export function ControlPanel({ onRun, isRunning }: ControlPanelProps) {
   const { rows, cols, setDimensions, generateRandomMaze, clearWalls, resetGrid } = useGridStore();
-  const { selectedAlgorithm, setSelectedAlgorithm, speed, setSpeed } = useAlgorithmStore();
+  const { selectedAlgorithm, setSelectedAlgorithm, speed, setSpeed, heuristic, setHeuristic } = useAlgorithmStore();
   const { enableCustomScenarios, enableAdvancedAlgorithms, enableExportFeatures } = useFeatureFlags();
 
   const speedPresets = [
@@ -110,7 +111,7 @@ export function ControlPanel({ onRun, isRunning }: ControlPanelProps) {
               min={10}
               max={500}
               step={10}
-              disabled={isRunning}
+              aria-label="Delay between steps in milliseconds"
             />
           </div>
           <div className="flex gap-2">
@@ -119,8 +120,7 @@ export function ControlPanel({ onRun, isRunning }: ControlPanelProps) {
                 key={preset.value}
                 variant="outline"
                 size="sm"
-                onClick={() => setSpeed(preset.value * 50)}
-                disabled={isRunning}
+                onClick={() => setSpeed(Math.round(50 / preset.value))}
                 className="flex-1 text-foreground border-border hover:bg-accent"
               >
                 {preset.label}
@@ -184,7 +184,7 @@ export function ControlPanel({ onRun, isRunning }: ControlPanelProps) {
             <CardDescription className="text-muted-foreground">Select heuristic function</CardDescription>
           </CardHeader>
           <CardContent>
-            <Select defaultValue="manhattan" disabled={isRunning}>
+            <Select value={heuristic} onValueChange={(v) => setHeuristic(v as HeuristicType)} disabled={isRunning}>
               <SelectTrigger className="bg-background dark:bg-white/5 border-border">
                 <SelectValue />
               </SelectTrigger>

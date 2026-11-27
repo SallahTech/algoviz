@@ -87,7 +87,7 @@ export default function LandingPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 from-slate-50 via-slate-100 to-slate-50 text-foreground" id="main-content">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-slate-100 to-slate-50 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 text-foreground" id="main-content">
       {/* Animated Background Grid */}
       <div className="fixed inset-0 opacity-5 dark:opacity-10">
         <div className="absolute inset-0" style={{
@@ -108,7 +108,7 @@ export default function LandingPage() {
             <div className="flex items-center gap-4">
               <ThemeToggle />
               <Button variant="ghost" size="sm" asChild>
-                <a href="https://github.com" target="_blank" rel="noopener noreferrer">
+                <a href="https://github.com/SallahTech/algoviz" target="_blank" rel="noopener noreferrer" aria-label="View source on GitHub">
                   <Github className="w-4 h-4" />
                 </a>
               </Button>
@@ -159,8 +159,8 @@ export default function LandingPage() {
                   Try It Now
                 </Link>
               </Button>
-              <Button size="lg" variant="outline" className="border-border hover:bg-accent">
-                Learn More
+              <Button size="lg" variant="outline" className="border-border hover:bg-accent" asChild>
+                <a href="#features">Learn More</a>
               </Button>
             </div>
           </motion.div>
@@ -202,7 +202,7 @@ export default function LandingPage() {
       </section>
 
       {/* Algorithm Cards */}
-      <section className="relative z-10 py-20 px-4 sm:px-6 lg:px-8">
+      <section id="features" className="relative z-10 py-20 px-4 sm:px-6 lg:px-8 scroll-mt-4">
         <div className="max-w-7xl mx-auto">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -248,11 +248,11 @@ export default function LandingPage() {
                 viewport={{ once: true }}
                 transition={{ duration: 0.6, delay: index * 0.1 }}
               >
-                <Card className="backdrop-blur-xl bg-card/50 dark:bg-white/5 border-border hover:bg-white/10 transition-colors">
+                <Card className="backdrop-blur-xl bg-card/50 dark:bg-white/5 border-border hover:bg-accent dark:hover:bg-white/10 transition-colors">
                   <CardHeader>
                     <div className="flex items-center gap-3">
                       <div className="p-2 bg-gradient-to-br from-violet-500/20 to-purple-500/20 rounded-lg">
-                        <feature.icon className="w-6 h-6 text-violet-300" />
+                        <feature.icon className="w-6 h-6 text-violet-600 dark:text-violet-300" />
                       </div>
                       <CardTitle className="text-foreground">{feature.title}</CardTitle>
                     </div>

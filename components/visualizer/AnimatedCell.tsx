@@ -2,7 +2,7 @@
 
 import { motion } from "framer-motion";
 import { GridNode } from "@/lib/types";
-import { useEffect, useState } from "react";
+import { memo, useEffect, useState } from "react";
 
 interface AnimatedCellProps {
   node: GridNode;
@@ -23,7 +23,7 @@ interface AnimatedCellProps {
  * - Glowing border for current node
  * - Smooth color transitions
  */
-export function AnimatedCell({
+function AnimatedCellImpl({
   node,
   cellSize,
   isVisited,
@@ -51,12 +51,12 @@ export function AnimatedCell({
     if (isPath) return "hsl(var(--cell-path))";
     if (isCurrent) return "hsl(var(--cell-current))";
     if (isVisited) return "hsl(var(--cell-visited))";
-    return "hsl(var(--background))";
+    return "hsl(var(--cell-empty))";
   };
 
   // Animation variants
   const cellVariants = {
-    initial: { scale: 1, opacity: 1 },
+    initial: { scale: 1, opacity: 1, boxShadow: "0 0 0px rgba(0,0,0,0)" },
     visited: {
       scale: [1, 1.15, 1],
       opacity: [0.8, 1, 1],
@@ -73,19 +73,9 @@ export function AnimatedCell({
         ease: [0.4, 0, 0.2, 1],
       },
     },
-    current: {
-      scale: 1,
-      boxShadow: [
-        "0 0 5px hsl(var(--cell-current) / 0.8)",
-        "0 0 20px hsl(var(--cell-current) / 0.8)",
-        "0 0 5px hsl(var(--cell-current) / 0.8)",
-      ],
-      transition: {
-        duration: 1.5,
-        repeat: Infinity,
-        ease: "easeInOut",
-      },
-    },
+    // The glow for the current node is drawn by the overlay below. Animating a
+    // looping boxShadow here left a stuck outline once the node stopped being current.
+    current: { scale: 1, opacity: 1, boxShadow: "0 0 0px rgba(0,0,0,0)" },
   };
 
   return (
@@ -206,3 +196,19 @@ function ParticleEffect({ cellSize }: { cellSize: number }) {
   );
 }
 
+
+/**
+ * Only re-render a cell when something it shows has changed.
+ * Without this, every animation step re-rendered all ~1,350 cells.
+ */
+export const AnimatedCell = memo(AnimatedCellImpl, (prev, next) =>
+  prev.node.type === next.node.type &&
+  prev.node.row === next.node.row &&
+  prev.node.col === next.node.col &&
+  prev.cellSize === next.cellSize &&
+  prev.isVisited === next.isVisited &&
+  prev.isPath === next.isPath &&
+  prev.isCurrent === next.isCurrent &&
+  prev.isNewlyVisited === next.isNewlyVisited &&
+  prev.isNewlyPath === next.isNewlyPath
+);

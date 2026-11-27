@@ -28,20 +28,20 @@ export function AlgorithmCard({ algorithm, index }: AlgorithmCardProps) {
       whileHover={{ y: -5 }}
     >
       <Link href="/visualizer">
-        <Card className="h-full backdrop-blur-xl bg-white/5 border-white/10 hover:bg-white/10 hover:border-white/20 transition-all cursor-pointer group">
+        <Card className="h-full backdrop-blur-xl bg-card/80 border-border hover:border-violet-500/40 dark:bg-white/5 dark:border-white/10 dark:hover:bg-white/10 dark:hover:border-white/20 transition-all cursor-pointer group">
           <CardHeader>
             <div className={`w-12 h-12 rounded-lg bg-gradient-to-br ${algorithm.color} flex items-center justify-center mb-4 group-hover:scale-110 transition-transform`}>
               <Icon className="w-6 h-6 text-white" />
             </div>
-            <CardTitle className="text-white">{algorithm.name}</CardTitle>
+            <CardTitle className="text-foreground">{algorithm.name}</CardTitle>
             <div className="mt-2">
-              <span className="text-xs font-mono text-violet-300 bg-violet-500/20 px-2 py-1 rounded">
+              <span className="text-xs font-mono text-violet-700 bg-violet-500/10 dark:text-violet-300 dark:bg-violet-500/20 px-2 py-1 rounded">
                 {algorithm.complexity}
               </span>
             </div>
           </CardHeader>
           <CardContent>
-            <CardDescription className="text-slate-300">
+            <CardDescription className="text-muted-foreground dark:text-slate-300">
               {algorithm.description}
             </CardDescription>
           </CardContent>

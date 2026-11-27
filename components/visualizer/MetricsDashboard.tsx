@@ -1,4 +1,5 @@
 "use client";
+import { Search, CheckCircle2, MapPin, Timer, Layers, HardDrive } from "lucide-react";
 
 import { useEffect, useState, useMemo } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -101,28 +102,28 @@ export function MetricsDashboard({
               label="Nodes Explored"
               value={currentMetrics.nodesExplored}
               unit=""
-              icon="🔍"
+              icon={Search}
               description="Total nodes examined by algorithm"
             />
             <AnimatedMetric
               label="Nodes Visited"
               value={currentMetrics.nodesVisited}
               unit=""
-              icon="✓"
+              icon={CheckCircle2}
               description="Nodes added to visited set"
             />
             <AnimatedMetric
               label="Path Length"
               value={currentMetrics.pathLength}
               unit=" cells"
-              icon="📍"
+              icon={MapPin}
               description="Length of shortest path found"
             />
             <AnimatedMetric
               label="Execution Time"
               value={currentMetrics.executionTime}
               unit=" ms"
-              icon="⏱️"
+              icon={Timer}
               description="Time taken to find path"
               format="decimal"
             />
@@ -130,14 +131,14 @@ export function MetricsDashboard({
               label="Queue/Stack Size"
               value={currentMetrics.maxQueueSize}
               unit=""
-              icon="📊"
+              icon={Layers}
               description="Maximum size of open set"
             />
             <AnimatedMetric
               label="Space Complexity"
               value={currentMetrics.spaceComplexity}
               unit=""
-              icon="💾"
+              icon={HardDrive}
               description="Current memory usage estimate"
             />
           </div>

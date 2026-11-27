@@ -51,7 +51,11 @@ export function useAnimationController() {
 }
 
 /**
- * Hook for running algorithm with animation controller
+ * Hook for running algorithm with animation controller.
+ *
+ * `isRunning` means "playback is in progress". It used to be set when steps were
+ * loaded and only cleared when playback completed, so the Run button stayed
+ * disabled forever if the user never pressed Play.
  */
 export function useAlgorithmAnimation(
   controller: AnimationController | null,
@@ -59,99 +63,130 @@ export function useAlgorithmAnimation(
 ) {
   const [isRunning, setIsRunning] = useState(false);
   const [currentStep, setCurrentStep] = useState<AlgorithmStep | null>(null);
+  const [hasSteps, setHasSteps] = useState(false);
+
+  // Keep the latest callback in a ref so we subscribe once per controller
+  const onStepRef = useRef(onStepUpdate);
+  useEffect(() => {
+    onStepRef.current = onStepUpdate;
+  }, [onStepUpdate]);
 
   useEffect(() => {
     if (!controller) return;
 
-    const handleStep: StepCallback = (step, stepIndex) => {
+    const unsubscribeStep = controller.onStep((step) => {
       setCurrentStep(step);
-      onStepUpdate?.(step);
-    };
-
-    const handleComplete: CompleteCallback = () => {
-      setIsRunning(false);
-    };
-
-    const unsubscribeStep = controller.onStep(handleStep);
-    const unsubscribeComplete = controller.onComplete(handleComplete);
+      onStepRef.current?.(step);
+    });
+    const unsubscribeComplete = controller.onComplete(() => setIsRunning(false));
 
     return () => {
       unsubscribeStep();
       unsubscribeComplete();
     };
-  }, [controller, onStepUpdate]);
+  }, [controller]);
 
   const runAlgorithm = useCallback(
     async (
-      algorithmGenerator: Generator<AlgorithmStep>
+      algorithmGenerator: Generator<AlgorithmStep>,
+      { autoPlay = true }: { autoPlay?: boolean } = {}
     ): Promise<AlgorithmStep[]> => {
-      if (!controller) {
-        console.error("Controller is null");
-        return [];
-      }
+      if (!controller) return [];
 
-      setIsRunning(true);
-
-      // Collect all steps from generator
+      controller.stop();
       const steps: AlgorithmStep[] = [];
       try {
         for (const step of algorithmGenerator) {
           steps.push(step);
         }
-        console.log("Collected steps:", steps.length);
       } catch (error) {
         console.error("Error collecting steps:", error);
         setIsRunning(false);
         return [];
       }
 
-      if (steps.length === 0) {
-        console.warn("No steps generated from algorithm");
+      // Algorithms yield a step for every neighbour they check, most of which
+      // change nothing on screen. Keep only steps where the visited set or the
+      // path changes (plus the final step), so playback time tracks the work
+      // that is actually visible. A* on an open grid: ~140 -> ~30 steps.
+      const visibleSteps = steps.filter((step, i) => {
+        if (i === 0 || i === steps.length - 1 || step.isComplete) return true;
+        const prev = steps[i - 1];
+        return (
+          step.visited.length !== prev.visited.length ||
+          step.path.length !== prev.path.length
+        );
+      });
+
+      controller.loadSteps(visibleSteps);
+      setHasSteps(visibleSteps.length > 0);
+
+      if (visibleSteps.length > 0 && autoPlay) {
+        setIsRunning(true);
+        controller.play();
+      } else {
         setIsRunning(false);
-        return [];
       }
-
-      // Load steps into controller
-      controller.loadSteps(steps);
-      console.log("Steps loaded into controller");
-
-      // Don't auto-play - let user click Play button
-      // controller.play();
-
-      return steps;
+      return visibleSteps;
     },
     [controller]
   );
 
   const stop = useCallback(() => {
-    if (controller) {
-      controller.stop();
-      setIsRunning(false);
-      setCurrentStep(null);
-    }
+    if (!controller) return;
+    controller.stop();
+    setIsRunning(false);
+    setCurrentStep(null);
+  }, [controller]);
+
+  // Drop the loaded run entirely (e.g. the grid changed, so it no longer applies)
+  const clearSteps = useCallback(() => {
+    if (!controller) return;
+    controller.stop();
+    controller.loadSteps([]);
+    setHasSteps(false);
+    setIsRunning(false);
+    setCurrentStep(null);
   }, [controller]);
 
   const pause = useCallback(() => {
-    if (controller) {
-      controller.pause();
-      setIsRunning(false);
-    }
+    if (!controller) return;
+    controller.pause();
+    setIsRunning(false);
   }, [controller]);
 
   const resume = useCallback(() => {
-    if (controller) {
-      controller.play();
-      setIsRunning(true);
-    }
+    if (!controller || controller.getSteps().length === 0) return;
+    // Finished? Start again from the beginning
+    if (controller.isAtEnd()) controller.stop();
+    setIsRunning(true);
+    controller.play();
+  }, [controller]);
+
+  const stepForward = useCallback(() => {
+    if (!controller) return;
+    controller.pause();
+    setIsRunning(false);
+    controller.stepForward();
+  }, [controller]);
+
+  const stepBackward = useCallback(() => {
+    if (!controller) return;
+    controller.pause();
+    setIsRunning(false);
+    controller.stepBackward();
   }, [controller]);
 
   return {
     isRunning,
+    hasSteps,
     currentStep,
     runAlgorithm,
     stop,
+    clearSteps,
     pause,
     resume,
+    stepForward,
+    stepBackward,
   };
 }
-

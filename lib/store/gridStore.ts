@@ -44,6 +44,17 @@ interface GridState {
   importFromURL: (url: string) => boolean;
 }
 
+// Default start/end sit on the middle row, a fifth in from each side,
+// so they are visible on any screen and the first run looks good.
+export const defaultEndpoints = (rows: number, cols: number) => {
+  const row = Math.floor(rows / 2);
+  const inset = Math.max(1, Math.floor(cols / 5));
+  return {
+    start: { row, col: Math.min(inset, cols - 1) },
+    end: { row, col: Math.max(0, cols - 1 - inset) },
+  };
+};
+
 const createEmptyGrid = (
   rows: number,
   cols: number,
@@ -54,8 +65,9 @@ const createEmptyGrid = (
     .map(() => Array(cols).fill("empty" as CellState));
   
   if (withStartEnd) {
-    grid[0][0] = "start";
-    grid[rows - 1][cols - 1] = "end";
+    const { start, end } = defaultEndpoints(rows, cols);
+    grid[start.row][start.col] = "start";
+    grid[end.row][end.col] = "end";
   }
   
   return grid;
@@ -80,8 +92,8 @@ export const useGridStore = create<GridState>((set, get) => ({
   grid: initialGrid,
   weights: initialWeights,
   terrains: initialTerrains,
-  startPos: { row: 0, col: 0 },
-  endPos: { row: 29, col: 44 },
+  startPos: defaultEndpoints(30, 45).start,
+  endPos: defaultEndpoints(30, 45).end,
   isDrawing: false,
   isErasing: false,
   isRunning: false,
@@ -89,37 +101,42 @@ export const useGridStore = create<GridState>((set, get) => ({
   currentCell: null,
 
   setDimensions: (rows, cols) => {
-    const currentGrid = get().grid;
-    const currentWeights = get().weights;
-    const currentTerrains = get().terrains;
-    const newGrid = createEmptyGrid(rows, cols);
+    const { grid: currentGrid, weights: currentWeights, terrains: currentTerrains, startPos, endPos } = get();
+    const newGrid = createEmptyGrid(rows, cols, false);
     const newWeights = createEmptyWeights(rows, cols);
     const newTerrains = createEmptyTerrains(rows, cols);
-    
-    // Copy existing grid if dimensions are similar
+
+    // Keep walls, weights and terrain that still fit; start/end are placed below
     const minRows = Math.min(rows, currentGrid.length);
     const minCols = Math.min(cols, currentGrid[0]?.length || 0);
-    
     for (let i = 0; i < minRows; i++) {
       for (let j = 0; j < minCols; j++) {
-        newGrid[i][j] = currentGrid[i][j];
+        const cell = currentGrid[i][j];
+        newGrid[i][j] = cell === "start" || cell === "end" ? "empty" : cell;
         newWeights[i][j] = currentWeights[i]?.[j] ?? 1;
         newTerrains[i][j] = currentTerrains[i]?.[j] ?? null;
       }
     }
-    
+
+    const defaults = defaultEndpoints(rows, cols);
+    const fits = (p: { row: number; col: number } | null) => !!p && p.row < rows && p.col < cols;
+    let start = fits(startPos) ? startPos! : defaults.start;
+    let end = fits(endPos) ? endPos! : defaults.end;
+    if (start.row === end.row && start.col === end.col) {
+      start = defaults.start;
+      end = defaults.end;
+    }
+    newGrid[start.row][start.col] = "start";
+    newGrid[end.row][end.col] = "end";
+
     set({
       rows,
       cols,
       grid: newGrid,
       weights: newWeights,
       terrains: newTerrains,
-      startPos: get().startPos && get().startPos!.row < rows && get().startPos!.col < cols
-        ? get().startPos
-        : { row: 0, col: 0 },
-      endPos: get().endPos && get().endPos!.row < rows && get().endPos!.col < cols
-        ? get().endPos
-        : { row: rows - 1, col: cols - 1 },
+      startPos: start,
+      endPos: end,
     });
   },
 
@@ -207,8 +224,8 @@ export const useGridStore = create<GridState>((set, get) => ({
     const newGrid = createEmptyGrid(rows, cols, true);
     set({
       grid: newGrid,
-      startPos: { row: 0, col: 0 },
-      endPos: { row: rows - 1, col: cols - 1 },
+      startPos: defaultEndpoints(rows, cols).start,
+      endPos: defaultEndpoints(rows, cols).end,
       currentCell: null,
     });
   },
@@ -269,8 +286,8 @@ export const useGridStore = create<GridState>((set, get) => ({
       grid: newGrid,
       weights: newWeights,
       terrains: newTerrains,
-      startPos: { row: 0, col: 0 },
-      endPos: { row: rows - 1, col: cols - 1 },
+      startPos: defaultEndpoints(rows, cols).start,
+      endPos: defaultEndpoints(rows, cols).end,
       currentCell: null,
     });
   },
@@ -361,7 +378,8 @@ export const useGridStore = create<GridState>((set, get) => ({
   importFromURL: (url) => {
     try {
       const data = atob(url);
-      return get().loadGrid(data);
+      get().loadGrid(data);
+      return true;
     } catch (e) {
       console.error("Failed to import from URL:", e);
       return false;

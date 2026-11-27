@@ -302,8 +302,7 @@ We welcome contributions! Please follow these steps:
 
 2. **Create a feature branch**
    ```bash
-   git checkout -b feature/amazing-feature
-   ```
+   git checkout -b feature/amazing-feature ```
 
 3. **Make your changes**
    - Follow the existing code style
