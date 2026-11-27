@@ -147,36 +147,6 @@ npm run test:watch
 # Generate coverage report
 npm run test:coverage
 ```
-
-## 🚢 Deployment
-
-### Deploy to Vercel (Recommended)
-
-1. **Push your code to GitHub**
-
-2. **Import project in Vercel**
-   - Go to [vercel.com](https://vercel.com)
-   - Click "New Project"
-   - Import your GitHub repository
-
-3. **Configure environment variables**
-   - Add all variables from `.env.local` in Vercel dashboard
-   - Set `NEXT_PUBLIC_APP_URL` to your production URL
-
-4. **Deploy**
-   - Vercel will automatically deploy on every push to main
-   - Custom domains can be configured in project settings
-
-### Manual Deployment
-
-```bash
-# Build the application
-npm run build
-
-# Start production server
-npm start
-```
-
 ### Environment Variables
 
 Create a `.env.local` file with the following variables:
